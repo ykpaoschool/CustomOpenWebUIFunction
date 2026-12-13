@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Codex SDK local runtime artifacts (do not commit)
+codex_sessions.json
+codex_workspace/
+
+# Claude Code instructions & project config (kept local-only by choice)
+# 覆盖任意层级：仓库根 CLAUDE.md + 各子项目 CLAUDE.md / .claude/
+CLAUDE.md
+.claude/
+CLAUDE.local.md
+
+# Claude Code plan-mode output (session-local temp files)
+plans/
+
+# CodeGraph index (regenerable local cache; one per indexed project)
+.codegraph/

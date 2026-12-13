@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global System Prompt — 原版 vs 自定义版 功能对比</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222c;
+    --border: #2a2f3a;
+    --text: #e6e8ee;
+    --muted: #9aa3b2;
+    --accent: #6ea8fe;
+    --green: #5fcf80;
+    --red: #ff6b6b;
+    --amber: #f0c060;
+    --orig: #d9a8ff;
+    --cust: #7fd4ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+    line-height: 1.6;
+    padding: 32px 20px 80px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    letter-spacing: 0.3px;
+  }
+  .subtitle { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .dot.orig { background: var(--orig); }
+  .dot.cust { background: var(--cust); }
+  .dot.both { background: linear-gradient(90deg, var(--orig) 50%, var(--cust) 50%); }
+  .dot.add { background: var(--green); }
+  .dot.del { background: var(--red); }
+  .dot.mod { background: var(--amber); }
+
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card.orig { border-top: 3px solid var(--orig); }
+  .card.cust { border-top: 3px solid var(--cust); }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card .meta { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { color: var(--text); }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: center;
+  }
+  .stat .num { font-size: 28px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .stat.add .num { color: var(--green); }
+  .stat.mod .num { color: var(--amber); }
+  .stat.same .num { color: var(--accent); }
+  .stat.del .num { color: var(--red); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: sticky;
+    top: 0;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(110, 168, 254, 0.04); }
+  td.feature { font-weight: 600; color: var(--text); width: 18%; }
+  td.orig-cell { color: var(--orig); width: 36%; }
+  td.cust-cell { color: var(--cust); width: 36%; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+  .badge.add { background: rgba(95, 207, 128, 0.15); color: var(--green); }
+  .badge.mod { background: rgba(240, 192, 96, 0.15); color: var(--amber); }
+  .badge.same { background: rgba(110, 168, 254, 0.15); color: var(--accent); }
+  .badge.del { background: rgba(255, 107, 107, 0.15); color: var(--red); }
+  code {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #f0f1f4;
+  }
+  .section-title {
+    font-size: 16px;
+    margin: 30px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .footer { color: var(--muted); font-size: 12px; margin-top: 30px; text-align: center; }
+  .check { color: var(--green); }
+  .cross { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Global System Prompt — 功能对比</h1>
+  <p class="subtitle">原版（Johan Grande / nahoj）vs 自定义版（misc/global system prompt injector.py）</p>
+
+  <div class="legend">
+    <span><i class="dot add"></i>新增</span>
+    <span><i class="dot mod"></i>修改</span>
+    <span><i class="dot same"></i>一致</span>
+    <span><i class="dot del"></i>移除</span>
+    <span><i class="dot orig"></i>原版</span>
+    <span><i class="dot cust"></i>自定义版</span>
+  </div>
+
+  <div class="summary">
+    <div class="stat add"><div class="num">5</div><div class="lbl">新增能力</div></div>
+    <div class="stat mod"><div class="num">3</div><div class="lbl">行为修改</div></div>
+    <div class="stat same"><div class="num">4</div><div class="lbl">保持一致</div></div>
+    <div class="stat del"><div class="num">1</div><div class="lbl">裁剪项</div></div>
+  </div>
+
+  <div class="cards">
+    <div class="card orig">
+      <h2>原版 Global System Prompt</h2>
+      <div class="meta">author: Johan Grande · repo: github.com/nahoj/open-webui-functions · v2.0 · MIT</div>
+      <div class="kv">
+        <span class="k">插件类型</span><span class="v">Filter</span>
+        <span class="k">Prompt 形态</span><span class="v">单一字符串 <code>SYSTEM_PROMPT</code></span>
+        <span class="k">标签过滤</span><span class="v">INCLUDE / EXCLUDE</span>
+        <span class="k">日期注入</span><span class="v">✅ 直接拼接，无异常处理</span>
+        <span class="k">outlet</span><span class="v">❌ 无</span>
+        <span class="k">总开关</span><span class="v">❌ 无</span>
+      </div>
+    </div>
+    <div class="card cust">
+      <h2>自定义版 Global System Prompt Injector</h2>
+      <div class="meta">version: 2.0 · 仅保留 title/version frontmatter</div>
+      <div class="kv">
+        <span class="k">插件类型</span><span class="v">Filter</span>
+        <span class="k">Prompt 形态</span><span class="v">结构化 <code>header</code> + <code>rules[]</code> + 分隔符</span>
+        <span class="k">标签过滤</span><span class="v">INCLUDE / EXCLUDE（EXCLUDE 默认空）</span>
+        <span class="k">日期注入</span><span class="v">✅ try/except 包裹 + 日志</span>
+        <span class="k">outlet</span><span class="v">✅ 空实现透传</span>
+        <span class="k">总开关</span><span class="v">✅ <code>enabled</code></span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">逐项对比</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>功能维度</th>
+        <th>原版</th>
+        <th>自定义版</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="feature">总开关<span class="badge add">新增</span></td>
+        <td class="orig-cell"><span class="cross">✗</span> 无 enabled 字段</td>
+        <td class="cust-cell"><span class="check">✓</span> <code>enabled: bool = True</code>，inlet 首行早退</td>
+      </tr>
+      <tr>
+        <td class="feature">Prompt 配置形态<span class="badge mod">修改</span></td>
+        <td class="orig-cell">单一 <code>SYSTEM_PROMPT: str</code>，整体编辑</td>
+        <td class="cust-cell">拆为 <code>header: str</code> + <code>rules: List[str]</code>，逐条编辑规则</td>
+      </tr>
+      <tr>
+        <td class="feature">规则分隔符<span class="badge add">新增</span></td>
+        <td class="orig-cell"><span class="cross">✗</span> 无（固定 <code>"\n"</code> 拼接 prompt + 日期）</td>
+        <td class="cust-cell"><code>rule_separator: str = "\n"</code>，规则以 <code>- </code> 前缀拼接</td>
+      </tr>
+      <tr>
+        <td class="feature">Prompt 组装逻辑<span class="badge mod">修改</span></td>
+        <td class="orig-cell"><code>SYSTEM_PROMPT + "\n"</code>，再 <code>"\nCurrent date: ..."</code></td>
+        <td class="cust-cell">独立 <code>_build_prompt()</code>：<code>header</code> 与规则块以 <code>"\n\n"</code> 连接，日期以 <code>"\n\n"</code> 追加</td>
+      </tr>
+      <tr>
+        <td class="feature">INCLUDE_TAGS<span class="badge same">一致</span></td>
+        <td class="orig-cell"><code>[]</code>，非空时白名单命中才注入</td>
+        <td class="cust-cell"><code>[]</code>，逻辑相同</td>
+      </tr>
+      <tr>
+        <td class="feature">EXCLUDE_TAGS<span class="badge mod">修改</span></td>
+        <td class="orig-cell">默认 <code>["exclude_tag_1", "exclude_tag_2"]</code> 占位示例</td>
+        <td class="cust-cell">默认 <code>[]</code>，清除占位符（优先级仍高于 INCLUDE）</td>
+      </tr>
+      <tr>
+        <td class="feature">APPEND_DATE<span class="badge same">一致</span></td>
+        <td class="orig-cell"><code>True</code>，取 <code>__user__["timezone"]</code></td>
+        <td class="cust-cell"><code>True</code>，同样取用户时区</td>
+      </tr>
+      <tr>
+        <td class="feature">日期计算健壮性<span class="badge add">新增</span></td>
+        <td class="orig-cell"><span class="cross">✗</span> 直接 <code>ZoneInfo(tz)</code>，非法时区会抛异常中断请求</td>
+        <td class="cust-cell"><code>try/except</code> 包裹，失败仅 <code>logger.warning</code>，不中断</td>
+      </tr>
+      <tr>
+        <td class="feature">priority<span class="badge same">一致</span></td>
+        <td class="orig-cell"><code>-10</code></td>
+        <td class="cust-cell"><code>-10</code></td>
+      </tr>
+      <tr>
+        <td class="feature">早退守卫<span class="badge add">增强</span></td>
+        <td class="orig-cell">检查 user / chat_id / SYSTEM_PROMPT 非空</td>
+        <td class="cust-cell">额外检查 <code>enabled</code> 与 <code>messages</code> 是否为 list</td>
+      </tr>
+      <tr>
+        <td class="feature">add_or_update_system_message<span class="badge same">一致</span></td>
+        <td class="orig-cell"><code>append=False</code>（prepend/覆盖）</td>
+        <td class="cust-cell"><code>append=False</code>，注释强调"固定 prepend，可预测"</td>
+      </tr>
+      <tr>
+        <td class="feature">outlet 钩子<span class="badge add">新增</span></td>
+        <td class="orig-cell"><span class="cross">✗</span> 未定义</td>
+        <td class="cust-cell"><span class="check">✓</span> 空实现 <code>return body</code>（出站透传，预留扩展点）</td>
+      </tr>
+      <tr>
+        <td class="feature">代码组织<span class="badge mod">修改</span></td>
+        <td class="orig-cell">prompt 组装内联在 <code>inlet</code> 中</td>
+        <td class="cust-cell">抽出 <code>_build_prompt()</code> 方法，inlet 更精简</td>
+      </tr>
+      <tr>
+        <td class="feature">frontmatter<span class="badge del">裁剪</span></td>
+        <td class="orig-cell">完整：title / author / repository / version / license / description</td>
+        <td class="cust-cell">仅保留 <code>title</code> + <code>version</code>，丢失作者与 license 归属信息</td>
+      </tr>
+      <tr>
+        <td class="feature">_safe_get 工具函数<span class="badge same">一致</span></td>
+        <td class="orig-cell">同实现</td>
+        <td class="cust-cell">同实现（逐字一致）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="section-title">关键差异小结</h2>
+  <div class="cards" style="grid-template-columns: 1fr;">
+    <div class="card cust">
+      <div class="kv" style="grid-template-columns: 1fr;">
+        <span class="v">
+          <strong>1. 结构化 Prompt</strong> — 从单一字符串升级为 <code>header + rules[]</code>，更利于在 OWUI 配置面板逐条维护规则，并支持自定义分隔符。
+        </span>
+        <span class="v">
+          <strong>2. 健壮性增强</strong> — 新增 <code>enabled</code> 总开关、<code>messages</code> 类型校验、日期计算的异常兜底，避免非法时区或异常 body 导致整次请求失败。
+        </span>
+        <span class="v">
+          <strong>3. 工程化改进</strong> — 抽出 <code>_build_prompt()</code>、补齐 <code>outlet</code> 钩子（预留出站扩展点）、清理 EXCLUDE_TAGS 占位符。
+        </span>
+        <span class="v">
+          <strong>4. 归属信息丢失</strong> ⚠️ — 自定义版删去了 author / repository / license / description，按 MIT 协议应保留原作者署名。建议在 frontmatter 中补回 Johan Grande 的署名与 license 字段。
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer">生成于 2026-08-12 · 对比基准：nahoj/open-webui-functions Global System Prompt v2.0</p>
+</div>
+</body>
+</html>

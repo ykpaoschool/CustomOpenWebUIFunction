@@ -1,0 +1,104 @@
+---
+title: "OpenAPI / MCP 工具服务器"
+title_en: "OpenAPI Tool Servers"
+source_url: "https://docs.openwebui.com/features/extensibility/plugin/tools/openapi-servers/"
+source_file: "https://github.com/open-webui/docs/blob/main/docs/features/extensibility/plugin/tools/openapi-servers/index.mdx"
+upstream_commit: "307b3ad867f4"
+synced_at: "2026-11-22"
+---
+
+> 本文档整理自 Open WebUI 官方文档（https://docs.openwebui.com/features/extensibility/plugin/tools/openapi-servers/），上游仓库快照 `307b3ad867f4`（2026-11-21）。
+> 内容与图片版权归 Open WebUI 贡献者所有，遵循其 BSD-3-Clause 许可（v0.6.6 起附加品牌保留条款）。
+
+# OpenAPI Tool Servers
+
+This repository provides reference OpenAPI Tool Server implementations making it easy and secure for developers to integrate external tooling and data sources into LLM agents and workflows. Designed for maximum ease of use and minimal learning curve, these implementations utilize the widely adopted [OpenAPI specification](https://www.openapis.org/) as the standard protocol.
+
+By leveraging OpenAPI, we eliminate the need for a proprietary or unfamiliar communication protocol, ensuring you can quickly and confidently build or integrate servers. This means less time spent figuring out custom interfaces and more time building powerful tools that enhance your AI applications.
+
+> [!TIP]
+> **Tool reliability depends on your model**
+>
+> Connecting an external tool makes it available to the model; the model still has to choose the right tool, supply valid arguments, and use the result. A model that supports tool calling can still struggle with these steps, especially across multiple calls. If tools are enabled but the model ignores them or calls them incorrectly, **try a more capable model with reliable native tool calling** before assuming Open WebUI is at fault. See [troubleshooting model tool use](./open-webui.md#tools-are-enabled-but-the-model-does-not-use-them-correctly).
+
+> [!TIP]
+> **A first-party example**
+>
+> The [oikb](https://docs.openwebui.com/ecosystem/knowledge-base-sync) sync daemon is a ready-made OpenAPI tool server. Run it, add its URL under **Settings → Integrations**, and a model can trigger Knowledge Base syncs and check their status from chat. See [Let the model trigger syncs](https://docs.openwebui.com/ecosystem/knowledge-base-sync/daemon#let-the-model-trigger-syncs).
+
+## Why OpenAPI?
+
+- **Established Standard**: OpenAPI is a widely used, production-proven API standard backed by thousands of tools, companies, and communities.
+
+- **No Reinventing the Wheel**: No additional documentation or proprietary spec confusion. If you build REST APIs or use OpenAPI today, you're already set.
+
+- **Easy Integration & Hosting**: Deploy your tool servers externally or locally without vendor lock-in or complex configurations.
+
+- **Strong Security Focus**: Built around HTTP/REST APIs, OpenAPI inherently supports widely used, secure communication methods including HTTPS and well-proven authentication standards (OAuth, JWT, API Keys).
+
+- **Future-Friendly & Stable**: OpenAPI benefits from broad adoption, long-term community support, and a well-defined evolution process.
+
+## Limitations
+
+While OpenAPI tools are powerful for extending Open WebUI with external services, they have some constraints compared to native Python tools:
+
+- **One-way events only**: OpenAPI tools can emit status updates, notifications, and other [one-way events](../../development/events.md#external-tool-events) via the REST endpoint. Open WebUI passes the `X-OpenWebUI-Chat-Id` and `X-OpenWebUI-Message-Id` headers to enable this, but only when [`ENABLE_FORWARD_USER_INFO_HEADERS`](https://docs.openwebui.com/reference/env-configuration#enable_forward_user_info_headers) is turned on, which it is not by default. However, interactive events (user input prompts, confirmations) are only available for native Python tools.
+- **No streaming output**: Tool responses are returned as complete results, not streamed token-by-token.
+
+If you need interactive UI feedback (confirmations, user input prompts), consider implementing your tool as a [native Python Tool](../development.md) instead.
+
+## Supported Spec Shapes
+
+Open WebUI parses tool-server specs against the OpenAPI 3.x path-item model. The parser:
+
+- Recognizes only the eight standard HTTP method keys (`get`, `put`, `post`, `delete`, `options`, `head`, `patch`, `trace`) as operations. Any other key under a path, including extension keys (`x-codeSamples`, `x-internal`, etc.), `summary`, `description`, `servers`, and `parameters`, is skipped during operation discovery so it never causes a parse error.
+- Honors **path-level `parameters`**: parameters declared once at the path level apply to every operation under that path. Operation-level parameters with the same `(name, in)` pair override path-level parameters, matching the OpenAPI specification.
+- URL-encodes path parameter values (`{id}` substitution) and query parameter values, so values containing spaces, `/`, `&`, `?`, or other reserved characters are transmitted correctly.
+- Sends an array query parameter as one value per item, for example `tags=red&tags=blue`, which is the default OpenAPI form.
+- Falls back gracefully between JSON and YAML when fetching the spec: `.yaml`/`.yml` URLs are parsed as YAML; everything else is tried as JSON first and as YAML on failure.
+
+Specs that put `parameters` at the path level, expose extension keys, or rely on path-item metadata fields work without changes.
+
+## Quickstart
+
+Get started quickly with our reference FastAPI-based implementations provided in the `servers/` directory. (You can adapt these examples into your preferred stack as needed, such as using [FastAPI](https://fastapi.tiangolo.com/), [FastOpenAPI](https://github.com/mr-fatalyst/fastopenapi) or any other OpenAPI-compatible library):
+
+```bash
+git clone https://github.com/open-webui/openapi-servers
+cd openapi-servers
+```
+
+### With Bash
+
+```bash
+
+# Example: Installing dependencies for a specific server 'filesystem'
+cd servers/filesystem
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --reload
+```
+
+The filesystem server should be reachable from: [http://localhost:8000](http://localhost:8000)
+
+The documentation path will be: [http://localhost:8000](http://localhost:8000)
+
+### With Docker
+
+If you have docker compose installed, bring the servers up with:
+
+```bash
+docker compose up
+```
+
+The services will be reachable from:
+
+ * [Filesystem localhost:8081](http://localhost:8081)
+ * [memory server localhost:8082](http://localhost:8082)
+ * [time-server localhost:8083](http://localhost:8083)
+
+Now, simply point your OpenAPI-compatible clients or AI agents to your local or publicly deployed URL: no configuration headaches, no complicated transports.
+
+## Open WebUI Community
+
+- For general discussions, technical exchange, and announcements, visit our [Community Discussions](https://github.com/open-webui/openapi-servers/discussions) page.
+- Have ideas or feedback? Please open an issue!
